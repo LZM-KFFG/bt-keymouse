@@ -9,7 +9,6 @@ import com.atharok.btremote.domain.entities.remoteInput.GestureScheme
 import com.atharok.btremote.domain.entities.remoteInput.MouseAction
 import com.atharok.btremote.domain.entities.remoteInput.keyboard.virtualKeyboard.VirtualKeyboardLayout
 import com.atharok.btremote.domain.entities.settings.RemoteSettings
-import kotlinx.coroutines.flow.first
 import com.atharok.btremote.domain.usecases.RemoteUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,16 +65,6 @@ class RemoteViewModel(
 
     // Keyboard
     // ---- Input channel ----
-
-    fun saveUseUsb(useUsb: Boolean) {
-        viewModelScope.launch {
-            useCase.saveUseUsb(useUsb)
-        }
-    }
-
-    fun activateUsb(): Boolean = useCase.useUsbChannel()
-
-    fun deactivateUsb() = useCase.useBluetoothChannel()
 
     val sendKeyboardReport: (ByteArray) -> Unit = { bytes -> sendReport(KEYBOARD_REPORT_ID, bytes) }
 
