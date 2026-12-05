@@ -1,0 +1,50 @@
+name: Build APK
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "21"
+          cache: "gradle"
+
+      - name: Set version
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "version=$(echo '${{ github.ref_name }}' | sed 's/^v//')" >> "$GITHUB_ENV"
+          else
+            echo "version=$(date +%Y%m%d)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDefaultRelease --stacktrace
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bt-keymouse
+          path: app/build/outputs/apk/default/release/*.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          name: v${{ env.version }}
+          tag_name: v${{ env.version }}
+          files: app/build/outputs/apk/default/release/*.apk
