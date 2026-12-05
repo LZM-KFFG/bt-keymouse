@@ -89,6 +89,11 @@ class BluetoothHidCore(
         override fun onConnectionStateChanged(device: BluetoothDevice?, state: Int) {
             super.onConnectionStateChanged(device, state)
             if (checkBluetoothConnectPermission(context)) {
+                // Keep the currently connected device so disconnectDevice() works
+                // even when the connection was restored by the system.
+                if (state == BluetoothProfile.STATE_CONNECTED && device != null) {
+                    bluetoothDevice = device
+                }
                 _deviceHidConnectionState.value = DeviceHidConnectionState(state, device?.name ?: "")
             }
         }
@@ -108,12 +113,22 @@ class BluetoothHidCore(
     }
 
     fun disconnectDevice(): Boolean {
-        if (checkBluetoothConnectPermission(context)) {
-            bluetoothHidDevice?.let {
-                return disconnectDevice(it)
-            }
+        if (!checkBluetoothConnectPermission(context)) {
+            android.util.Log.w("KeyMouse", "disconnect: missing BLUETOOTH_CONNECT")
+            return false
         }
-        return false
+        val hidDevice = bluetoothHidDevice
+        if (hidDevice == null) {
+            android.util.Log.w("KeyMouse", "disconnect: HID profile proxy is null")
+            return false
+        }
+        val device = bluetoothDevice
+        if (device == null) {
+            android.util.Log.w("KeyMouse", "disconnect: no tracked remote device")
+            return false
+        }
+        android.util.Log.d("KeyMouse", "disconnect: device=${device.address} name=${device.name}")
+        return disconnectDevice(hidDevice)
     }
 
     @RequiresPermission(value = "android.permission.BLUETOOTH_CONNECT")
